@@ -181,6 +181,19 @@ draw();
 requestAnimationFrame(update);
 }
 document.querySelectorAll('[data-dir]').forEach(b=>{
+ if(!riding && Math.hypot(player.x-bike.x,player.y-bike.y)<75){
+riding=true;
+show('🏍️ Kamu naik motor!');
+return;
+}
+
+if(riding){
+riding=false;
+bike.x=player.x+30;
+bike.y=player.y;
+show('Kamu turun dari motor!');
+return;
+}
 const k=b.dataset.dir;
 b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));
