@@ -52,6 +52,8 @@ const ctx=c.getContext('2d');
 let W,H,dpr, money=50000,toastTimer=0;
 const keys={up:false,down:false,left:false,right:false};
 const player={x:400,y:350};
+const bike={x:350,y:350};
+let riding=false;
 const worldW=1800,worldH=1300;
 const buildings=[
 {x:220,y:170,w:150,h:110,name:'Rumah Warga',color:'#cc8e62'},
@@ -142,8 +144,6 @@ ctx.fillStyle='white';ctx.font='11px Arial';ctx.textAlign='center';
 ctx.fillText(n.name,n.x,n.y-39);
 });
 // Player
- const bike={x:350,y:350};
-let riding=false;
 ctx.fillStyle='#123e72';
 ctx.fillRect(player.x-10,player.y-10,20,25);
 ctx.fillStyle='#f0c69d';
