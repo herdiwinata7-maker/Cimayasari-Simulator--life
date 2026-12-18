@@ -149,6 +149,25 @@ ctx.beginPath();ctx.arc(player.x,player.y-19,10,0,Math.PI*2);ctx.fill();
 ctx.fillStyle='#253f78';
 ctx.fillRect(player.x-11,player.y-29,22,7);
 ctx.restore();
+ // MOTOR
+if(!riding){
+ctx.fillStyle='#222';
+ctx.beginPath();
+ctx.arc(bike.x-15,bike.y+5,8,0,Math.PI*2);
+ctx.arc(bike.x+15,bike.y+5,8,0,Math.PI*2);
+ctx.fill();
+
+ctx.fillStyle='#e53935';
+ctx.fillRect(bike.x-15,bike.y-5,30,12);
+
+ctx.fillStyle='#222';
+ctx.fillRect(bike.x-7,bike.y-12,15,5);
+
+ctx.fillStyle='white';
+ctx.font='bold 11px Arial';
+ctx.textAlign='center';
+ctx.fillText('MOTOR',bike.x,bike.y-22);
+}
 }
 let running=false;
 function update(){
