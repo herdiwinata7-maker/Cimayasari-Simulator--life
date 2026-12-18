@@ -1,77 +1,194 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Life in Desa Cimayasari</title>
+<title>Cimayasari Simulator Life</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18251d;font-family:system-ui,Arial;color:#fff;touch-action:none}
-#game{display:block;width:100vw;height:100vh;background:#78a85b}
-#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
-.pill{background:#102319d9;border:1px solid #ffffff35;border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:0 3px 10px #0004}
-#hint{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#102319d9;border-radius:10px;padding:7px 12px;font-size:12px;white-space:nowrap;pointer-events:none}
-#controls{position:fixed;inset:auto 0 15px 0;display:flex;justify-content:space-between;align-items:end;padding:0 18px}
-.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:5px}
-button{border:1px solid #ffffff55;background:#102319d9;color:white;border-radius:14px;font-weight:700;font-size:18px;touch-action:none}
-button:active{background:#3b8050}
-.pad button:nth-child(1){grid-column:2}.pad button:nth-child(2){grid-column:1;grid-row:2}.pad button:nth-child(3){grid-column:2;grid-row:2}.pad button:nth-child(4){grid-column:3;grid-row:2}
-.actions{display:flex;flex-direction:column;gap:8px}.actions button{padding:13px 16px;font-size:13px}
-#toast{position:fixed;left:50%;bottom:145px;transform:translateX(-50%);background:#102319eF;border-radius:12px;padding:10px 14px;display:none;max-width:85%;text-align:center;font-size:13px}
-@media(min-width:800px){#controls{padding:0 35px}.pad{transform:scale(1.12);transform-origin:bottom left}}
+*{box-sizing:border-box}
+body{margin:0;background:#17251d;color:white;font-family:Arial;overflow:hidden}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:5px;pointer-events:none}
+.pill{background:#17251de8;padding:10px;border:1px solid #ffffff44;border-radius:12px;font-size:12px}
+#hint{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#17251de8;padding:9px 14px;border-radius:12px;font-size:12px;white-space:nowrap}
+#controls{position:fixed;bottom:18px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}
+.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px}
+button{border:1px solid #ffffff66;background:#17251de8;color:white;border-radius:13px;font-weight:bold;font-size:17px;touch-action:none}
+button:active{background:#388d50}
+.pad button:nth-child(1){grid-column:2}
+.pad button:nth-child(2){grid-column:1;grid-row:2}
+.pad button:nth-child(3){grid-column:2;grid-row:2}
+.pad button:nth-child(4){grid-column:3;grid-row:2}
+.actions{display:flex;flex-direction:column;gap:9px}
+.actions button{padding:15px 17px;font-size:12px}
+#toast{position:fixed;top:105px;left:50%;transform:translateX(-50%);background:#17251de8;padding:12px;border-radius:12px;display:none}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="hud"><div class="pill">🌾 LIFE IN DESA CIMAYASARI</div><div class="pill" id="money">Uang: Rp50.000</div></div>
-<div id="hint">Jelajahi desa • Dekati warung lalu tekan INTERAKSI</div>
+<div id="hud">
+ <div class="pill">🌾 CIMAYASARI LIFE</div>
+ <div class="pill" id="money">💰 Rp50.000</div>
+</div>
+<div id="hint">Jelajahi desa dan cari aktivitas!</div>
+<div id="toast"></div>
 <div id="controls">
  <div class="pad">
-  <button data-key="ArrowUp">▲</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button>
+  <button data-dir="up">▲</button>
+  <button data-dir="left">◀</button>
+  <button data-dir="down">▼</button>
+  <button data-dir="right">▶</button>
  </div>
- <div class="actions"><button id="run">LARI</button><button id="interact">INTERAKSI</button></div>
+ <div class="actions">
+  <button id="run">🏃 LARI</button>
+  <button id="interact">🤝 INTERAKSI</button>
+ </div>
 </div>
-<div id="toast"></div>
 <script>
-(()=> {
-const c=document.getElementById('game'),ctx=c.getContext('2d');
-let W,H,dpr,px=0,py=0,money=50000,frame=0,run=false;
-const keys={}; let toastTimer;
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
-addEventListener('resize',resize);resize();
+(()=>{
+const c=document.getElementById('game');
+const ctx=c.getContext('2d');
+let W,H,dpr, money=50000,toastTimer=0;
+const keys={up:false,down:false,left:false,right:false};
+const player={x:400,y:350};
+const worldW=1800,worldH=1300;
 const buildings=[
-{x:-280,y:-170,w:130,h:95,name:'Rumah warga',color:'#c88e62'},
-{x:190,y:-210,w:150,h:110,name:'Sekolah',color:'#e2d6a4'},
-{x:-340,y:190,w:150,h:105,name:'Kantor desa',color:'#d8d0b5'},
-{x:230,y:190,w:125,h:95,name:'Warung',color:'#c78a4d'},
-{x:-60,y:-350,w:130,h:90,name:'Rumah warga',color:'#b77d58'}
+{x:220,y:170,w:150,h:110,name:'Rumah Warga',color:'#cc8e62'},
+{x:570,y:130,w:180,h:120,name:'Sekolah',color:'#e2d6a4'},
+{x:980,y:170,w:160,h:130,name:'Kantor Desa',color:'#d8b8a0'},
+{x:300,y:550,w:150,h:110,name:'Warung',color:'#c78a4d'},
+{x:1100,y:580,w:160,h:120,name:'Masjid',color:'#77bd78'},
+{x:700,y:880,w:180,h:130,name:'Rumah Warga',color:'#b77d58'}
 ];
-const trees=[];for(let i=0;i<55;i++)trees.push({x:Math.sin(i*87.1)*560,y:Math.cos(i*41.7)*440,r:10+(i%4)*2});
-const npcs=[{x:-100,y:65,name:'Mang Ujang',color:'#315d9b',say:'Wilujeng sumping ka Cimayasari!'}, {x:130,y:-40,name:'Teh Euis',color:'#a64f75',say:'Hayu urang ngajaga kabersihan lembur.'}];
-function world(){ctx.fillStyle='#79a85d';ctx.fillRect(-W,-H,W*3,H*3);
- // paddy plots
- for(let i=0;i<7;i++){ctx.fillStyle=i%2?'#8fbd65':'#a7c96b';ctx.fillRect(-560+i*180,-470,145,940);ctx.strokeStyle='#d7d89a';ctx.lineWidth=3;ctx.strokeRect(-560+i*180,-470,145,940)}
- // road
- ctx.fillStyle='#b6a58a';ctx.fillRect(-W,-65,W*2,130);ctx.fillRect(-65,-H,130,H*2);
- ctx.strokeStyle='#e5d5b3';ctx.lineWidth=3;ctx.setLineDash([18,18]);ctx.beginPath();ctx.moveTo(-W,0);ctx.lineTo(W,0);ctx.moveTo(0,-H);ctx.lineTo(0,H);ctx.stroke();ctx.setLineDash([]);
- // paths
- ctx.fillStyle='#bcae91';ctx.fillRect(-420,115,840,24);
- trees.forEach(t=>{ctx.fillStyle='#60452c';ctx.fillRect(t.x-3,t.y+4,6,12);ctx.fillStyle='#286b3a';ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#4d8b49';ctx.beginPath();ctx.arc(t.x-4,t.y-4,t.r*.6,0,Math.PI*2);ctx.fill()});
- buildings.forEach(b=>{ctx.fillStyle='#0003';ctx.fillRect(b.x+7,b.y+9,b.w,b.h);ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#8b4934';ctx.beginPath();ctx.moveTo(b.x-8,b.y);ctx.lineTo(b.x+b.w/2,b.y-35);ctx.lineTo(b.x+b.w+8,b.y);ctx.closePath();ctx.fill();ctx.fillStyle='#68432d';ctx.fillRect(b.x+b.w/2-12,b.y+b.h-35,24,35);ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(b.name,b.x+b.w/2,b.y+b.h+17)});
- // field sign
- ctx.fillStyle='#f3e7c5';ctx.fillRect(-42,75,84,22);ctx.fillStyle='#31442a';ctx.font='11px system-ui';ctx.textAlign='center';ctx.fillText('DESA CIMAYASARI',0,90);
- npcs.forEach(n=>{ctx.fillStyle=n.color;ctx.beginPath();ctx.arc(n.x,n.y,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f0c39a';ctx.beginPath();ctx.arc(n.x,n.y-12,7,0,Math.PI*2);ctx.fill()});
- // player
- ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(px,py+13,10,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#253f78';ctx.fillRect(px-7,py-7,14,19);ctx.fillStyle='#e9b88e';ctx.beginPath();ctx.arc(px,py-13,7,0,Math.PI*2);ctx.fill();
+const npcs=[
+{x:440,y:370,name:'Mang Ujang',color:'#315d9b'},
+{x:800,y:500,name:'Warga Desa',color:'#a64c36'},
+{x:1050,y:780,name:'Pak RT',color:'#277b55'}
+];
+const trees=[];
+for(let i=0;i<65;i++){
+trees.push({x:Math.random()*worldW,y:Math.random()*worldH,r:12+Math.random()*9});
 }
-function draw(){ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(W/2-px,H/2-py);world();ctx.restore();requestAnimationFrame(draw)}
-function move(){let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);let l=Math.hypot(dx,dy)||1;let sp=run?3.3:2;px+=dx/l*sp;py+=dy/l*sp;frame++;requestAnimationFrame(move)}
-addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});
-addEventListener('keyup',e=>keys[e.key]=false);
-document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-const rb=document.getElementById('run');rb.onpointerdown=()=>run=true;['pointerup','pointercancel','lostpointercapture'].forEach(ev=>rb.addEventListener(ev,()=>run=false));
-function say(t){let el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',2600)}
-document.getElementById('interact').onclick=()=>{let near=buildings.find(b=>Math.hypot(px-(b.x+b.w/2),py-(b.y+b.h/2))<115);let npc=npcs.find(n=>Math.hypot(px-n.x,py-n.y)<65);if(near&&near.name==='Warung'){if(money>=5000){money-=5000;document.getElementById('money').textContent='Uang: Rp'+money.toLocaleString('id-ID');say('Kamu membeli jajanan di warung. Hatur nuhun!')}else say('Uang kamu belum cukup.')}else if(npc)say(npc.name+': “'+npc.say+'”');else if(near)say('Kamu berada di '+near.name+'.');else say('Belum ada orang atau tempat di dekatmu. Coba jelajahi desa!')};
-draw();move();
+function resize(){
+dpr=Math.min(devicePixelRatio||1,2);
+W=innerWidth;H=innerHeight;
+c.width=W*dpr;c.height=H*dpr;
+ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener('resize',resize);resize();
+function show(msg){
+const t=document.getElementById('toast');
+t.textContent=msg;t.style.display='block';
+clearTimeout(toastTimer);
+toastTimer=setTimeout(()=>t.style.display='none',2300);
+}
+function rect(x,y,w,h,color){
+ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
+}
+function drawBuilding(b){
+rect(b.x,b.y+15,b.w,b.h,b.color);
+rect(b.x-8,b.y,b.w+16,25,'#804c35');
+rect(b.x+b.w/2-15,b.y+b.h-42,30,42,'#68452f');
+ctx.fillStyle='#9cdbed';
+ctx.fillRect(b.x+18,b.y+42,28,25);
+ctx.fillRect(b.x+b.w-46,b.y+42,28,25);
+ctx.fillStyle='white';
+ctx.font='bold 13px Arial';
+ctx.textAlign='center';
+ctx.fillText(b.name,b.x+b.w/2,b.y+b.h+18);
+}
+function draw(){
+const camX=Math.max(0,Math.min(worldW-W,player.x-W/2));
+const camY=Math.max(0,Math.min(worldH-H,player.y-H/2));
+ctx.clearRect(0,0,W,H);
+ctx.save();ctx.translate(-camX,-camY);
+// Grass
+rect(0,0,worldW,worldH,'#78a85b');
+// Fields
+for(let i=0;i<5;i++){
+rect(1350,i*240+30,390,180,'#a6bd65');
+ctx.strokeStyle='#799b45';
+for(let j=0;j<8;j++){
+ctx.beginPath();ctx.moveTo(1350,j*22+i*240+40);ctx.lineTo(1740,j*22+i*240+40);ctx.stroke();
+}
+}
+// Roads
+rect(0,420,worldW,100,'#b6a58a');
+rect(480,0,100,worldH,'#b6a58a');
+rect(0,760,worldW,65,'#b6a58a');
+ctx.strokeStyle='#eee0b5';ctx.setLineDash([18,18]);
+ctx.beginPath();ctx.moveTo(0,470);ctx.lineTo(worldW,470);
+ctx.moveTo(530,0);ctx.lineTo(530,worldH);ctx.stroke();
+ctx.setLineDash([]);
+// Trees
+trees.forEach(t=>{
+ctx.fillStyle='#60452c';
+ctx.fillRect(t.x-4,t.y,8,15);
+ctx.fillStyle='#286b3a';
+ctx.beginPath();ctx.arc(t.x,t.y, t.r,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#438b49';
+ctx.beginPath();ctx.arc(t.x-5,t.y-5,t.r*.6,0,Math.PI*2);ctx.fill();
+});
+// Buildings
+buildings.forEach(drawBuilding);
+// NPCs
+npcs.forEach(n=>{
+ctx.fillStyle=n.color;
+ctx.fillRect(n.x-9,n.y-15,18,28);
+ctx.fillStyle='#eac39a';
+ctx.beginPath();ctx.arc(n.x,n.y-23,9,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='white';ctx.font='11px Arial';ctx.textAlign='center';
+ctx.fillText(n.name,n.x,n.y-39);
+});
+// Player
+ctx.fillStyle='#123e72';
+ctx.fillRect(player.x-10,player.y-10,20,25);
+ctx.fillStyle='#f0c69d';
+ctx.beginPath();ctx.arc(player.x,player.y-19,10,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#253f78';
+ctx.fillRect(player.x-11,player.y-29,22,7);
+ctx.restore();
+}
+let running=false;
+function update(){
+let dx=(keys.right?1:0)-(keys.left?1:0);
+let dy=(keys.down?1:0)-(keys.up?1:0);
+let len=Math.hypot(dx,dy)||1;
+let speed=running?4:2.5;
+player.x=Math.max(15,Math.min(worldW-15,player.x+dx/len*speed));
+player.y=Math.max(15,Math.min(worldH-15,player.y+dy/len*speed));
+draw();
+requestAnimationFrame(update);
+}
+document.querySelectorAll('[data-dir]').forEach(b=>{
+const k=b.dataset.dir;
+b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));
+});
+document.getElementById('run').addEventListener('pointerdown',()=>running=true);
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>document.getElementById('run').addEventListener(ev,()=>running=false));
+addEventListener('keydown',e=>{
+const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};
+if(map[e.key])keys[map[e.key]]=true;
+});
+addEventListener('keyup',e=>{
+const map={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};
+if(map[e.key])keys[map[e.key]]=false;
+});
+document.getElementById('interact').onclick=()=>{
+let near=null,dist=Infinity;
+[...buildings,...npcs].forEach(o=>{
+let d=Math.hypot(player.x-(o.x+(o.w||0)/2),player.y-(o.y+(o.h||0)/2));
+if(d<dist){dist=d;near=o}
+});
+if(dist>100){show('Dekati rumah atau warga untuk berinteraksi!');return}
+money+=5000;
+document.getElementById('money').textContent='💰 Rp'+money.toLocaleString('id-ID');
+show('Berhasil beraktivitas di '+near.name+'! +Rp5.000');
+};
+update();
 })();
 </script>
-</body></html>
+</body>
+</html>
